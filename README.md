@@ -22,6 +22,8 @@ flowchart LR
     end
     BW["boxwall · egress firewall<br/>approve each connection<br/>(own window)"]
     WATCH["boxwatch · eBPF recorder<br/>records file/net/proc<br/>(own window)"]
+    KEYS["key folder<br/>proxy.yaml · hosts · secrets/"]
+    IP["iron-proxy sidecar<br/>adds the API key<br/>to allowed requests"]
   end
   EXT["Anthropic · Ollama · Venice · OpenRouter"]
 
@@ -30,6 +32,9 @@ flowchart LR
   box -->|all egress · shares netns| BW
   BW -->|approved| EXT
   box -.->|cgroup eBPF| WATCH
+  box -->|API hosts · no key| IP
+  KEYS -->|read-only| IP
+  IP -->|with key · via boxwall if on| EXT
 ```
 
 ## Requirements
@@ -103,7 +108,7 @@ shellbox.sh --iron-proxy --agent pi         # pi with Venice
 
 The key folder holds `proxy.yaml` (the allowed requests), `hosts` (the API host names) and `secrets/` (one key per file).
 
-More in [examples/iron-proxy/README.md](examples/iron-proxy/README.md).
+More in [iron-proxy/README.md](iron-proxy/README.md).
 
 ## Local host egress block
 

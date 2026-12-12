@@ -384,11 +384,20 @@ box_mount_sources() {
   done
 }
 
+# Prints the key in secret file $1 without trailing line breaks (an editor or
+# `echo` adds one; it must not reach the Authorization header).
+iron_secret_value() {
+  local s
+  s="$(cat "$1")"
+  while [[ "$s" == *$'\r' || "$s" == *$'\n' ]]; do s="${s%?}"; done
+  printf '%s' "$s"
+}
+
 # True if $1 (a value) contains the bytes of any secret in DIR/secrets.
 iron_has_secret() {
   local f
   for f in ${IRON_SECRETS[@]+"${IRON_SECRETS[@]}"}; do
-    if printf '%s' "$1" | grep -aF -f "$f" >/dev/null; then return 0; fi
+    if printf '%s' "$1" | grep -aF -e "$(iron_secret_value "$f")" >/dev/null; then return 0; fi
   done
   return 1
 }
@@ -513,9 +522,9 @@ iron_validate() {
     [[ "$(file_uid "$f")" == "${HOST_UID}" ]] || iron_fail "secrets/$name must be owned by you."
     mode="$(file_mode "$f")"
     [[ "$mode" == 600 || "$mode" == 400 ]] || iron_fail "secrets/$name must be mode 0600 (chmod 600 '$f')."
-    n="$(wc -c < "$f" | tr -d ' ')"
-    (( n >= 8 )) || iron_fail "secrets/$name is shorter than 8 bytes."
-    [[ "$(tr -d '\r\n' < "$f" | wc -c | tr -d ' ')" == "$n" ]] || iron_fail "secrets/$name contains a line break; write it without one (printf '%s' ...)."
+    v="$(iron_secret_value "$f")"
+    [[ "$v" != *$'\n'* && "$v" != *$'\r'* ]] || iron_fail "secrets/$name has a line break inside the key; one key per file."
+    (( $(printf '%s' "$v" | wc -c) >= 8 )) || iron_fail "secrets/$name is shorter than 8 bytes."
     IRON_SECRETS+=( "$f" )
     up="$(printf '%s' "$name" | tr 'a-z.-' 'A-Z__')"
     IRON_BLOCK_ENV+=( "$up" "${up}_API_KEY" )
@@ -615,7 +624,7 @@ iron_check_copied_config() {
   for t in "${CLAUDE_CONFIG_TAR}" "${PI_CONFIG_TAR}"; do
     [[ -n "$t" && -f "$t" ]] || continue
     for f in "${IRON_SECRETS[@]}"; do
-      if { tar -xOf "$t" 2>/dev/null || true; } | grep -aF -f "$f" >/dev/null; then
+      if { tar -xOf "$t" 2>/dev/null || true; } | grep -aF -e "$(iron_secret_value "$f")" >/dev/null; then
         iron_fail "the agent config copied into the box contains secrets/${f##*/}; remove it from there."
       fi
     done
@@ -732,7 +741,8 @@ iron_start() {
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   IRON_SESSION="${IRON_STATE_DIR}/sessions/session-$$-${stamp}"
   sc="${IRON_SESSION}/sidecar"; bx="${IRON_SESSION}/box"
-  ( umask 077; mkdir -p "$sc" "$bx" )
+  ( umask 077; mkdir -p "$sc/secrets" "$bx"
+    for f in "${IRON_SECRETS[@]}"; do iron_secret_value "$f" > "$sc/secrets/${f##*/}"; done )
   IRON_LOG="${IRON_STATE_DIR}/logs/session-${stamp}-${CONTAINER_NAME}.jsonl"
   ( umask 077; : > "${IRON_LOG}" ); chmod 600 "${IRON_LOG}"
 
@@ -793,7 +803,7 @@ iron_start() {
     --user "${HOST_UID}:${HOST_GID}" --cap-drop ALL --security-opt no-new-privileges:true
     --read-only --pids-limit 64 --memory 256m --network "${netspec}"
     -v "${IRON_DIR}/proxy.yaml:/run/iron-proxy/proxy.yaml:ro"
-    -v "${IRON_DIR}/secrets:/run/iron-proxy/secrets:ro"
+    -v "$sc/secrets:/run/iron-proxy/secrets:ro"
     -v "$sc/ca.crt:/run/iron-proxy/ca.crt:ro"
     -v "$sc/ca.key:/run/iron-proxy/ca.key:ro"
     -v "$sc/public-ca.pem:/etc/ssl/certs/ca-certificates.crt:ro" )
@@ -1104,7 +1114,7 @@ if [[ -n "${IRON_DIR}" ]]; then
     {
       echo "Error: --iron-proxy without a folder uses ${IRON_DIR}, which does not exist."
       echo "Create it (mode 0700) with proxy.yaml, hosts and secrets/NAME (one key per file, mode 0600);"
-      echo "examples/iron-proxy/ in the shellbox repository has a template. Or pass --iron-proxy DIR."
+      echo "iron-proxy/README.md in the shellbox repository has a template. Or pass --iron-proxy DIR."
     } >&2
     exit 2
   fi

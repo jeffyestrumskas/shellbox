@@ -1,3 +1,0 @@
-# One host name per line. Inside the box each name resolves to the iron-proxy
-# sidecar, and the session CA is valid for these names only.
-api.example.com

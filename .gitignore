@@ -18,6 +18,11 @@
 !/boxwatch/README.md
 !/boxwatch/boxwatch.sh
 
+# iron-proxy/ — README only
+!/iron-proxy/
+/iron-proxy/*
+!/iron-proxy/README.md
+
 # agents/ — per-agent files for shellbox.sh --agent (keep README + pi extensions)
 !/agents/
 /agents/*
@@ -31,16 +36,6 @@
 **/.env
 **/.env.*
 **/*.env
-
-# examples/ — example --iron-proxy folder (placeholders only; never a real key)
-!/examples/
-/examples/*
-!/examples/iron-proxy/
-/examples/iron-proxy/*
-!/examples/iron-proxy/proxy.yaml
-!/examples/iron-proxy/hosts
-!/examples/iron-proxy/venice-pi.yaml
-!/examples/iron-proxy/README.md
 
 # tests/ — offline tests
 !/tests/
