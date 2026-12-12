@@ -1,0 +1,29 @@
+# Example proxy.yaml for shellbox --iron-proxy. Placeholders only: replace
+# api.example.com, the method, the path and the secret name with your own.
+#
+# shellbox accepts only the allowlist and secrets transforms, file sources under
+# /run/iron-proxy/secrets/, and require_tls: true on every secrets rule. Listeners,
+# TLS and DNS are set by shellbox, not here.
+transforms:
+  - name: allowlist
+    config:
+      rules:
+        - host: "api.example.com"
+          methods: ["POST"]
+          paths: ["/v1/example/endpoint"]
+  - name: secrets
+    config:
+      secrets:
+        - source:
+            type: file
+            path: /run/iron-proxy/secrets/example
+          inject:
+            header: "Authorization"
+            formatter: "Bearer {{ .Value }}"
+          rules:
+            - host: "api.example.com"
+              methods: ["POST"]
+              paths: ["/v1/example/endpoint"]
+              require_tls: true
+log:
+  level: "info"

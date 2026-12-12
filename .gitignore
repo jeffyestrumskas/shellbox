@@ -1,0 +1,48 @@
+# Default-deny
+/*
+
+!/.gitignore
+!/README.md
+!/LICENSE
+!/shellbox.sh
+
+# boxwall/ — keep only the script + its README (drops boxwall-diag.sh etc.)
+!/boxwall/
+/boxwall/*
+!/boxwall/README.md
+!/boxwall/boxwall.sh
+
+# boxwatch/ — keep only the script + its README
+!/boxwatch/
+/boxwatch/*
+!/boxwatch/README.md
+!/boxwatch/boxwatch.sh
+
+# agents/ — per-agent files for shellbox.sh --agent (keep README + pi extensions)
+!/agents/
+/agents/*
+!/agents/README.md
+!/agents/pi/
+/agents/pi/*
+!/agents/pi/extensions/
+/agents/pi/extensions/*
+!/agents/pi/extensions/*.ts
+
+**/.env
+**/.env.*
+**/*.env
+
+# examples/ — example --iron-proxy folder (placeholders only; never a real key)
+!/examples/
+/examples/*
+!/examples/iron-proxy/
+/examples/iron-proxy/*
+!/examples/iron-proxy/proxy.yaml
+!/examples/iron-proxy/hosts
+!/examples/iron-proxy/venice-pi.yaml
+!/examples/iron-proxy/README.md
+
+# tests/ — offline tests
+!/tests/
+/tests/*
+!/tests/*.sh
